@@ -189,6 +189,13 @@ builds and can hang the VM. Treat space as scarce and time as scarce too:
   distribution needs a release for it: a distribution release is its root
   alone (`docs/ci.md`, Release behavior).
 
+## Optional decision pilot
+
+For boot entry ownership, fallback kernels or device verification, see the
+[decision index](docs/asdecided.md). The records summarise existing rules.
+Read them directly or use AsDecided if installed. The linked sources remain
+authoritative. Flag a disagreement in review.
+
 ## Device specs and capabilities
 
 - Device data must always match the code. When a change affects what a board
