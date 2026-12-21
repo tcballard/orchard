@@ -11,6 +11,10 @@ is missing or empty.
 
 ## Unreleased
 
+- Orchard recognises the A4 iPod touch 4 (`n81`, A1367) in the catalog.
+  [Bring-up notes](docs/bring-up/n81.md) cover display and memory checks.
+  There is no Orchard boot or install for this device yet.
+
 - Cellular on the iPhone SE (`n69u`, `n69`): its Qualcomm modem (Mav10) on
   the internal HSIC link powers up and binds as a QMI modem, and with the
   cellular-mav10 package it registers on LTE and carries mobile data

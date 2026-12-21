@@ -252,6 +252,11 @@ class Catalog(unittest.TestCase):
                 screen = json.loads(path.read_text())
                 described = tomllib.loads((path.parent / 'device.toml').read_text())
                 self.assertIn(screen['device'], described['device']['apple_products'])
+                if 'specification' in screen['source']:
+                    self.assertNotIn('kernel', described)
+                    self.assertFalse((path.parent / 'boot.json').exists())
+                    self.assertGreater(screen['width'] * screen['height'], 0)
+                    continue
                 boot = json.loads((path.parent / 'boot.json').read_text())
                 self.assertIn(screen['source']['ipsw'], [f['ipsw']['build'] for f in boot['firmware']])
                 if 'outline' in screen:
@@ -318,7 +323,7 @@ class Catalog(unittest.TestCase):
 
     def test_the_apple_tvs_in_range_are_described(self):
         # Apple TV (3rd generation) and its Rev A (A5), Apple TV HD (A8), Apple TV 4K (1st and
-        # 2nd generation, A10X and A12). The A4 Apple TV (2nd generation) and the A15 and later
+        # 2nd generation, A10X and A12). The A4 Apple TV is not described yet. A15 and later
         # Apple TV 4K are outside chips/.
         found = {tomllib.loads(path.read_text())['device']['apple_products'][0]: path.parent.name
                  for path in DESCRIPTORS if 'AppleTV' in path.read_text()}
@@ -326,11 +331,11 @@ class Catalog(unittest.TestCase):
                                  'AppleTV6,2': 'j105a', 'AppleTV11,1': 'j305'})
 
     def test_the_ipod_touches_in_range_are_described(self):
-        # iPod touch 5 (A5), 6 (A8) and 7 (A10). The 1st to 4th generation (S5L8900, S5L8720,
-        # S5L8922 and the A4) are outside chips/.
+        # iPod touch 4 through 7. Older generations (S5L8900, S5L8720
+        # and S5L8922) are outside chips/.
         found = {tomllib.loads(path.read_text())['device']['apple_products'][0]: path.parent.name
                  for path in DESCRIPTORS if '"iPod' in path.read_text()}
-        self.assertEqual(found, {'iPod5,1': 'n78', 'iPod7,1': 'n102', 'iPod9,1': 'n112'})
+        self.assertEqual(found, {'iPod4,1': 'n81', 'iPod5,1': 'n78', 'iPod7,1': 'n102', 'iPod9,1': 'n112'})
 
     def test_the_a9s_name_their_foundry(self):
         self.assertEqual(CHIPS[0x8000]['foundry'], 'Samsung')

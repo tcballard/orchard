@@ -750,8 +750,8 @@ def _chip_order(chip):
 
 
 def chip_range():
-    """(lowest, highest) chip Orchard covers: every chip in chips/, by marketing name."""
-    ordered = sorted(chips().values(), key=_chip_order)
+    """(lowest, highest) chip Orchard covers: chips with a kernel platform, by marketing name."""
+    ordered = sorted((chip for chip in chips().values() if 'platform' in chip), key=_chip_order)
     return ordered[0]['name'], ordered[-1]['name']
 
 
@@ -1187,11 +1187,16 @@ def board_screen(board, profiles=()):
     return screen
 
 
+def has_panel_specification(board):
+    path = DEVICES / board / 'screen.json'
+    return path.is_file() and 'specification' in json.loads(path.read_text())['source']
+
+
 def screens():
     """Write devices/<board>/screen.json for every board (macOS with Xcode)."""
     if sys.platform != 'darwin':
         return ['screens reads Apple formats with macOS libraries; run it on a Mac with Xcode']
-    # Every board directory: one without boot.json is a failure too, never skipped.
+    # Keep a documented panel specification until the board has a boot recipe.
     everything = sorted(path.name for path in DEVICES.iterdir() if path.is_dir())
     boards = [board for board in everything if has_screen(board)]
     failures, written = [], 0
@@ -1200,7 +1205,8 @@ def screens():
         futures = {pool.submit(board_screen, board, profiles): board for board in boards
                    if (DEVICES / board / 'boot.json').is_file()}
         failures += [f'{board}: no boot.json, so no IPSW to read' for board in boards
-                     if not (DEVICES / board / 'boot.json').is_file()]
+                     if not (DEVICES / board / 'boot.json').is_file()
+                     and not has_panel_specification(board)]
         for future in concurrent.futures.as_completed(futures):
             board = futures[future]
             try:

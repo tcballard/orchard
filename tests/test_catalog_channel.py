@@ -3,6 +3,7 @@ import importlib.machinery
 import importlib.util
 import os
 from pathlib import Path
+import tarfile
 import tempfile
 import unittest
 from unittest import mock
@@ -28,6 +29,13 @@ class Channel(unittest.TestCase):
         self.server = self.home / 'server'
         tool().publish(self.server, 'abc123')
 
+
+    def test_identity_only_a4_reaches_the_cli_without_an_install_recipe(self):
+        with tarfile.open(next(self.server.glob('catalog-*.tar.gz'))) as archive:
+            names = set(archive.getnames())
+            self.assertIn('chips/s5l8930.toml', names)
+            self.assertEqual({p for p in names if p.startswith('devices/n81/')}, {'devices/n81/device.toml'})
+        self.assertIn('devices/n81/screen.json', hardware.board_data_files(ROOT))
 
     def test_publishing_the_same_data_gives_the_same_bytes(self):
         second = self.home / 'second'

@@ -1,0 +1,50 @@
+# iPod touch 4. Product, CPID and BDID from libirecovery data/devices.txt
+# at d767ca577ad4bc365570a7ef079c8d9a8ab03baa (n81ap).
+# Model A1367: https://support.apple.com/en-gb/103823
+# Hardware: https://support.apple.com/en-gb/112431
+# No Orchard kernel DTB or loader for A4. See docs/bring-up/n81.md.
+schema = 1
+kind = "hardware.device"
+
+[device]
+profile = "n81"
+name = "iPod touch 4"
+apple_products = ["iPod4,1"]
+model_numbers = ["A1367"]
+dt_compatible = ["apple,n81"]
+
+[match.dfu]
+chip = 0x8930
+board = 0x08
+
+[features]
+display = "missing"
+screen_off = "missing"
+backlight = "missing"
+gpu_desktop = "missing"
+touch = "missing"
+buttons = "missing"
+accelerometer = "missing"
+gyroscope = "missing"
+light_sensor = "missing"
+touch_id = "none"
+storage_read = "missing"
+storage_write = "missing"
+wifi = "missing"
+bluetooth_input = "missing"
+smart_connector = "none"
+bluetooth_audio = "missing"
+cellular = "none"
+battery = "missing"
+charging = "missing"
+charging_control = "missing"
+suspend = "missing"
+resume = "missing"
+usb_serial = "missing"
+usb_network = "missing"
+usb_host = "missing"
+audio_output = "missing"
+audio_input = "missing"
+vibration = "none"
+camera = "missing"
+video_decode_hevc = "missing"

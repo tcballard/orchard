@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "device": "iPod4,1",
+  "source": {
+    "specification": "https://support.apple.com/en-gb/112431",
+    "scale": "Omarchy A panel table (640x960)"
+  },
+  "width": 640,
+  "height": 960,
+  "scale": 2
+}

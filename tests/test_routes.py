@@ -48,12 +48,12 @@ class Routes(unittest.TestCase):
                            if not route.get('named') and any(soc in fit['chips'] for fit in route['fits'])]
                 self.assertEqual(fitting[0], 'ibss')
 
-    def test_every_32_bit_chip_boots_into_m1n1_first(self):
+    def test_every_apple_armv7_platform_chip_boots_into_m1n1_first(self):
         # One boot chain for every board: the ibss route into the 32-bit m1n1
-        # is the first route of every ARMv7 chip, and every board on one lists
+        # is the first route of every chip on apple-armv7, and every board on one lists
         # its method first; Cascadia's autogo route stays a named fallback.
         chips = [tomllib.loads(path.read_text()) for path in (ROOT / 'chips').glob('*.toml')]
-        arm = {chip['cpid']: chip['soc'] for chip in chips if chip['architecture'] == 'arm'}
+        arm = {chip['cpid']: chip['soc'] for chip in chips if chip.get('platform') == 'apple-armv7'}
         self.assertTrue(arm)
         for soc in sorted(arm.values()):
             with self.subTest(chip=soc):

@@ -1,0 +1,9 @@
+# A4. No Orchard kernel platform yet: apple-armv7 uses the A5/A6 Cascadia loader.
+schema = 1
+kind = "hardware.chip"
+cpid = 0x8930
+name = "A4"
+soc = "s5l8930"
+core = "cortex-a8"
+architecture = "arm"
+image_format = "img3"

@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Check an N81 Linux DTB against the reported RAM-only display handoff."""
+import argparse
+import json
+from pathlib import Path
+import struct
+import sys
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'src'))
+from orchard.image.cascadia import read_fdt, write_fdt
+
+BOARD = ROOT / 'devices/n81'
+# Observations and assumptions are separated in docs/bring-up/n81.md.
+RAM = 256 << 20
+FB = 0x0f700000
+
+
+def child(parent, name):
+    matches = [c for c in parent['children'] if c['name'].split('@')[0] == name]
+    if len(matches) != 1:
+        raise ValueError(f'expected one {name} node')
+    node, = matches
+    if node['properties'].get('status', b'okay\0') not in (b'okay\0', b'ok\0'):
+        raise ValueError(f'{name} disabled')
+    return node
+
+
+def cells(node, name, count):
+    value = node['properties'].get(name, b'')
+    if len(value) != 4 * count:
+        raise ValueError(f"{node['name']}: expected {count} cells in {name}")
+    return struct.unpack(f'>{count}I', value)
+
+
+def from_source(path):
+    """Resolve labels and cell expressions in a preprocessed DTS, in memory only."""
+    try:
+        from devicetree import dtlib
+    except ImportError as error:
+        raise ValueError('--source needs Zephyr python-devicetree on PYTHONPATH') from error
+
+    def convert(node):
+        return dict(name=node.name.lstrip('/'), properties={k: v.value for k, v in node.props.items()},
+                    children=[convert(n) for n in node.nodes.values()])
+
+    try:
+        tree = dtlib.DT(str(path))
+    except dtlib.DTError as error:
+        raise ValueError(str(error)) from error
+    return write_fdt(convert(tree.root), [(base, size) for _, base, size in tree.memreserves])
+
+
+def check(data):
+    root, reservations, _ = read_fdt(data)
+    device = tomllib.loads((BOARD / 'device.toml').read_text())['device']
+    screen = json.loads((BOARD / 'screen.json').read_text())
+    ids = root['properties'].get('compatible', b'').split(b'\0')
+    if ids[-1] or ids[0] != device['dt_compatible'][0].encode() or b'samsung,s5l8930' not in ids:
+        raise ValueError('expected N81 on S5L8930')
+    memory = child(root, 'memory')
+    if memory['properties'].get('device_type') != b'memory\0' or cells(memory, 'reg', 2) != (0, RAM):
+        raise ValueError('expected 256 MiB RAM starting at zero')
+    chosen = child(root, 'chosen')
+    reserved = child(root, 'reserved-memory')
+    for bus in (root, chosen, reserved):
+        for key in ('#address-cells', '#size-cells'):
+            if cells(bus, key, 1) != (1,):
+                raise ValueError(f'expected one cell for {key}')
+    if reserved['properties'].get('ranges') != b'' or chosen['properties'].get('ranges', b'') != b'':
+        raise ValueError('expected identity mappings')
+    fb = child(chosen, 'framebuffer')
+    props = fb['properties']
+    if props.get('compatible') != b'simple-framebuffer\0' or props.get('format') != b'x8r8g8b8\0':
+        raise ValueError('expected XRGB8888 simple framebuffer')
+    width, height = screen['width'], screen['height']
+    stride = width * 4
+    for key, expected in (('width', width), ('height', height), ('stride', stride)):
+        if cells(fb, key, 1) != (expected,):
+            raise ValueError(f'wrong framebuffer {key}')
+    length = stride * height
+    if cells(fb, 'reg', 2) != (FB, length) or FB + length > RAM:
+        raise ValueError('wrong framebuffer range')
+    ranges = list(reservations)
+    protected = False
+    for node in reserved['children']:
+        p = node['properties']
+        if p.get('status', b'okay\0') == b'disabled\0':
+            continue
+        start, size = cells(node, 'reg', 2)
+        ranges.append((start, size))
+        if not size or start + size > RAM:
+            raise ValueError('reserved range outside RAM')
+        if (start, size) == (FB, length) and p.get('no-map') == b'' and 'reusable' not in p and not protected:
+            protected = True
+        elif start < FB + length and start + size > FB:
+            raise ValueError('conflicting framebuffer reservation')
+    if not protected:
+        raise ValueError('missing no-map framebuffer reservation')
+    if any(start < FB + length and start + size > FB for start, size in reservations):
+        raise ValueError('FDT reservation overlaps framebuffer')
+    if any('linux,initrd-' + key in chosen['properties'] for key in ('start', 'end')):
+        start, = cells(chosen, 'linux,initrd-start', 1)
+        end, = cells(chosen, 'linux,initrd-end', 1)
+        if not start < end <= RAM:
+            raise ValueError('invalid initrd range')
+        if any(base < end and base + size > start for base, size in ranges):
+            raise ValueError('initrd overlaps reserved memory')
+    return f"n81: {RAM >> 20} MiB, {width}x{height} XRGB8888, {length} bytes reserved at {FB:#x}"
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source', action='store_true', help='read preprocessed Linux DTS instead of a DTB')
+    parser.add_argument('tree', type=Path)
+    args = parser.parse_args()
+    try:
+        print(check(from_source(args.tree) if args.source else args.tree.read_bytes()))
+    except (ValueError, OSError) as error:
+        parser.exit(1, f'n81: {error}\n')

@@ -11,10 +11,13 @@
     "device": {"type": "string", "pattern": "^(iPad|iPhone|iPod)[0-9]+,[0-9]+$"},
     "source": {
       "type": "object",
-      "required": ["ipsw"],
-      "anyOf": [{"required": ["device_tree"]}, {"required": ["artwork"]}],
+      "oneOf": [
+        {"required": ["ipsw"], "anyOf": [{"required": ["device_tree"]}, {"required": ["artwork"]}], "not": {"required": ["specification"]}},
+        {"required": ["specification", "scale"], "maxProperties": 2}
+      ],
       "additionalProperties": false,
       "properties": {
+        "specification": {"type": "string", "pattern": "^https://support[.]apple[.]com/", "description": "Apple panel specifications for a board without boot firmware metadata."},
         "ipsw": {"type": "string", "description": "The build whose device tree was read."},
         "device_tree": {"type": "string", "description": "Its member in the IPSW."},
         "scale": {"type": "string", "description": "Where scale comes from: Omarchy A's device-tested panel table, the device tree's artwork-scale-factor, or the boot logo's artwork scale."},

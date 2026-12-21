@@ -108,6 +108,7 @@ Which A9 do I have? iOS doesn't show it. In DFU mode, `orchard install` names th
 
 | Chip | SoC | CPID | Core | Page size | Platform | Stages | GPU (dEQP) | Boards | In build | Device tree |
 | --- | --- | --- | --- | ---: | --- | --- | --- | ---: | ---: | ---: |
+| A4 | S5L8930 | `0x8930` | cortex-a8 | – | – | – | – | 1 | 0 | 0 |
 | A5 | S5L8940X | `0x8940` | – | – | apple-armv7 | iBSS + iBEC | – | 4 | 2 | 2 |
 | A5 | S5L8942X | `0x8942` | – | – | apple-armv7 | iBSS + iBEC | – | 6 | 3 | 3 |
 | A5 | S5L8947X | `0x8947` | – | – | – | – | – | 1 | 0 | 0 |
@@ -131,6 +132,7 @@ Which A9 do I have? iOS doesn't show it. In DFU mode, `orchard install` names th
 
 | Chip | Device | Board | Product | Status | Install | Methods | Firmware | Device tree | boot.json build |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A4 | iPod touch 4 | `n81` | iPod4,1 | known | – | – | – | – | – |
 | A5 | iPad 2 (Wi-Fi) | `k93` | iPad2,1 | supported | – | ibss-m1n1, recovery-autogo | yes | yes | 12H321 |
 | A5 | iPad 2 (GSM) | `k94` | iPad2,2 | known | – | ibss-m1n1 | – | – | 12H321 |
 | A5 | iPad 2 (CDMA) | `k95` | iPad2,3 | known | – | ibss-m1n1 | – | – | 12H321 |
