@@ -1,0 +1,8 @@
+name = "ram-probe"
+
+# Keep the RAM filesystem small. Only built-in kernel drivers are available.
+[payload]
+modules = false
+firmware = false
+transport = true
+tools = ["dropbear", "dropbearkey"]

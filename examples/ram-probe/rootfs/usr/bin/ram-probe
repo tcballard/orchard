@@ -1,0 +1,38 @@
+#!/bin/busybox sh
+# Read only public hardware state. An optional directory holds a test snapshot.
+set -eu
+root=${1:-}
+sys=$root/sys
+proc=$root/proc
+show() {
+    if [ -r "$2" ]; then
+        printf '%s ' "$1"
+        tr '\000' '\n' < "$2" | head -n 1
+    else
+        echo "$1 unavailable"
+    fi
+}
+
+show Board "$sys/firmware/devicetree/base/compatible"
+show Kernel "$proc/sys/kernel/osrelease"
+show Clock "$sys/devices/system/clocksource/clocksource0/current_clocksource"
+if [ -r "$proc/meminfo" ]; then
+    awk '/^Mem(Total|Available):/ {print $1, $2, $3}' "$proc/meminfo"
+fi
+show Framebuffer "$sys/class/graphics/fb0/virtual_size"
+for mode in "$sys"/class/drm/card*-*/modes; do
+    [ -s "$mode" ] || continue
+    show DRM "$mode"
+done
+for input in "$sys"/class/input/input*/name; do
+    [ -r "$input" ] || continue
+    show Input "$input"
+done
+set -- "$sys"/class/udc/*
+if [ ! -e "$1" ]; then
+    echo 'USB controller unavailable'
+else
+    for controller do
+        show USB "$controller/state"
+    done
+fi

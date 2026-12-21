@@ -1,0 +1,32 @@
+#!/bin/busybox sh
+# Show first-boot evidence even if USB never enumerates.
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+/bin/busybox --install -s /bin
+mount -t proc -o nosuid,nodev,noexec proc /proc
+mount -t sysfs -o nosuid,nodev,noexec sysfs /sys
+mount -t devtmpfs -o nosuid devtmpfs /dev
+mount -t tmpfs -o nosuid,nodev tmpfs /run
+mkdir -p /dev/pts /var/run /tmp
+mount -t devpts devpts /dev/pts
+exec </dev/console >/dev/console 2>&1
+echo /bin/false > /proc/sys/kernel/modprobe
+echo 'Orchard RAM probe. USB serial grants a root shell. Trusted host only.'
+ram-probe | tee /run/first.txt
+
+# Some UDCs probe after PID 1. Never write a wildcard into the gadget binding.
+while :; do
+    set -- /sys/class/udc/*
+    if [ "$#" -eq 1 ] && [ -e "$1" ]; then
+        break
+    fi
+    sleep 1
+done
+sh /usr/libexec/orchard/usb-session || echo 'USB setup incomplete'
+ram-probe | tee /run/usb.txt
+while :; do
+    if [ -c /dev/ttyGS0 ]; then
+        setsid -c sh -i </dev/ttyGS0 >/dev/ttyGS0 2>&1 || true
+    fi
+    sleep 1
+done
