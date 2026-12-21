@@ -96,3 +96,32 @@ class N81(unittest.TestCase):
             self.chosen.update({'linux,initrd-start': words(start), 'linux,initrd-end': words(end)})
             with self.subTest(start=start), self.assertRaisesRegex(ValueError, 'initrd'):
                 check(write_fdt(self.root))
+
+
+class KernelConfiguration(unittest.TestCase):
+    build = runpy.run_path(str(ROOT / 'tools/bring-up/build-n81'))
+
+    def setUp(self):
+        self.config = {key: 'y' for key in self.build['REQUIRED']}
+        self.config['ARM_VIC_NR'] = '4'
+
+    def validate(self):
+        self.build['check_config']('\n'.join(f'CONFIG_{k}={v}' for k, v in self.config.items()))
+
+    def test_vic_bank_count(self):
+        self.validate()
+        self.config['ARM_VIC_NR'] = '2'
+        with self.assertRaisesRegex(ValueError, 'ARM_VIC_NR'):
+            self.validate()
+
+    def test_smp_requires_uniprocessor_support(self):
+        self.config['SMP'] = 'y'
+        with self.assertRaisesRegex(ValueError, 'SMP_ON_UP'):
+            self.validate()
+        self.config['SMP_ON_UP'] = 'y'
+        self.validate()
+
+    def test_modular_gpio_is_not_available_at_first_boot(self):
+        self.config['GPIO_S5L8930'] = 'm'
+        with self.assertRaisesRegex(ValueError, 'GPIO_S5L8930'):
+            self.validate()

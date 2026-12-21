@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Build and check N81 with a local Orchard ARMv7 kernel checkout. Never opens a device."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+PLATFORM = 'apple-armv7'
+REQUIRED = ('ARCH_APPLE_S5L', 'CPU_V7', 'ARM_VIC', 'TIMER_OF', 'DRM_SIMPLEDRM',
+            'KEYBOARD_GPIO_POLLED', 'GPIO_S5L8930', 'PHY_APPLE_S5L_USB', 'USB_DWC2',
+            'USB_DWC2_PERIPHERAL', 'USB_CONFIGFS', 'USB_CONFIGFS_ACM', 'USB_CONFIGFS_NCM')
+
+
+def check_config(text):
+    config = dict(row.split('=', 1) for row in text.splitlines() if row.startswith('CONFIG_') and '=' in row)
+    required = list(REQUIRED)
+    if config.get('CONFIG_SMP') == 'y':
+        required.append('SMP_ON_UP')
+    missing = ['CONFIG_' + key for key in required if config.get('CONFIG_' + key) != 'y']
+    if int(config.get('CONFIG_ARM_VIC_NR', '0')) < 4:
+        missing.append('CONFIG_ARM_VIC_NR >= 4')
+    if missing:
+        raise ValueError('N81 requires built-in support for ' + ', '.join(missing))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('tree', type=Path, help='full Linux checkout with the N81 changes')
+    parser.add_argument('--check-only', action='store_true', help='inspect existing build output without rebuilding')
+    args = parser.parse_args()
+    tree = args.tree.resolve()
+    board = Path('arch/arm/boot/dts/apple/s5l8930-n81.dts')
+    for name in ('Makefile', 'Kconfig', board):
+        if not (tree / name).is_file():
+            parser.error(f'{tree / name} missing, expected a full A4 kernel checkout')
+    output = tree / '.orchard-out' / PLATFORM / 'output'
+    try:
+        if not args.check_only:
+            subprocess.run([ROOT / 'bin/orchard', 'build', tree, '--platform', PLATFORM],
+                           cwd=ROOT, check=True)
+        check_config((output / '.config').read_text())
+        image = output / 'arch/arm/boot/zImage'
+        with image.open('rb') as stream:
+            stream.seek(0x24)
+            if stream.read(4) != bytes.fromhex('18286f01'):
+                raise ValueError(f'{image} has no ARM zImage magic')
+        dtb = output / board.with_suffix('.dtb')
+        subprocess.run([sys.executable, ROOT / 'kernel/tests/test_s5l8930.py', tree, '--dtb', dtb],
+                       check=True, timeout=60)
+        print(f'Checked {image} and {dtb}. No hardware was accessed.')
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        parser.exit(1, f'build-n81: {error}\n')
+
+
+if __name__ == '__main__':
+    main()
